@@ -14,6 +14,7 @@ app.use(function (req, res, next) {
 });
 
 app.use(cors());
+app.use(express.json());
 
 const publicPath = path.resolve(__dirname, "staticFiles");
 app.use("/images", express.static(publicPath));
@@ -63,6 +64,42 @@ async function startServer() {
         } catch (error) {
             console.error("Failed to retrieve lessons:", error.name);
             res.status(500).json({ error: "Could not retrieve lessons." });
+        }
+    });
+
+    app.post("/orders", async (req, res) => {
+        const { name, phone, lessonIDs, spaces } = req.body || {};
+
+        if (typeof name !== "string" || !/^\p{L}+$/u.test(name) ||
+            typeof phone !== "string" || !/^[0-9]+$/.test(phone)) {
+            return res.status(400).json({ error: "Enter a name with letters only and a phone number with digits only." });
+        }
+
+        if (!Array.isArray(lessonIDs) || !Array.isArray(spaces) ||
+            lessonIDs.length === 0 || lessonIDs.length !== spaces.length ||
+            !lessonIDs.every(Number.isSafeInteger) || new Set(lessonIDs).size !== lessonIDs.length ||
+            !spaces.every(count => Number.isSafeInteger(count) && count > 0)) {
+            return res.status(400).json({ error: "Provide one positive space count per unique lesson ID." });
+        }
+
+        try {
+            const lessons = await db.collection("lesson").find({ id: { $in: lessonIDs } }).toArray();
+            for (let i = 0; i < lessonIDs.length; i++) {
+                const lesson = lessons.find(item => item.id === lessonIDs[i]);
+                if (!lesson) {
+                    return res.status(400).json({ error: "Unknown lesson ID." });
+                }
+                if (spaces[i] > lesson.space) {
+                    return res.status(409).json({ error: "Not enough spaces for " + lesson.topic });
+                }
+            }
+
+            const order = { name, phone, lessonIDs, spaces };
+            const result = await db.collection("order").insertOne(order);
+            res.json(result);
+        } catch (error) {
+            console.error("Failed to save order:", error.name);
+            res.status(500).json({ error: "Could not save order." });
         }
     });
 
