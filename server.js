@@ -39,10 +39,11 @@ async function startServer() {
         encodeURIComponent(MONGODB_PASSWORD) + MONGODB_URL;
 
     let client;
+    let db;
     try {
         client = new MongoClient(uri);
         await client.connect();
-        const db = client.db("afterSchoolClub");
+        db = client.db("afterSchoolClub");
         await db.command({ ping: 1 });
         console.log("Connected to MongoDB Atlas: afterSchoolClub");
     } catch (error) {
@@ -53,6 +54,17 @@ async function startServer() {
         process.exitCode = 1;
         return;
     }
+
+    app.get("/lessons", async (req, res) => {
+        try {
+            const collection = db.collection("lesson");
+            const lessons = await collection.find({}).toArray();
+            res.json(lessons);
+        } catch (error) {
+            console.error("Failed to retrieve lessons:", error.name);
+            res.status(500).json({ error: "Could not retrieve lessons." });
+        }
+    });
 
     app.listen(port, () => {
         console.log("Server listening on port " + port);
