@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
-const { MongoClient } = require("mongodb");
+const { MongoClient, ObjectId } = require("mongodb");
 
 require("dotenv").config({ path: path.resolve(__dirname, "config.env") });
 
@@ -100,6 +100,42 @@ async function startServer() {
         } catch (error) {
             console.error("Failed to save order:", error.name);
             res.status(500).json({ error: "Could not save order." });
+        }
+    });
+
+    app.put("/lessons/:_id", async (req, res) => {
+        if (!ObjectId.isValid(req.params._id)) {
+            return res.status(400).json({ error: "Invalid lesson ID." });
+        }
+
+        const changes = req.body;
+        if (!changes || Array.isArray(changes) || Object.keys(changes).length === 0) {
+            return res.status(400).json({ error: "Provide lesson fields to update." });
+        }
+
+        for (const [field, value] of Object.entries(changes)) {
+            if (field === "space" && Number.isSafeInteger(value) && value >= 0) {
+                continue;
+            }
+            if (field === "price" && Number.isFinite(value) && value >= 0) {
+                continue;
+            }
+            if (["topic", "location", "image"].includes(field) && typeof value === "string" && value.trim()) {
+                continue;
+            }
+            return res.status(400).json({ error: "Invalid lesson field or value: " + field });
+        }
+
+        try {
+            const query = { _id: new ObjectId(req.params._id) };
+            const result = await db.collection("lesson").updateOne(query, { $set: changes });
+            if (result.matchedCount === 0) {
+                return res.status(404).json({ error: "Lesson not found." });
+            }
+            res.json(result);
+        } catch (error) {
+            console.error("Failed to update lesson:", error.name);
+            res.status(500).json({ error: "Could not update lesson." });
         }
     });
 
