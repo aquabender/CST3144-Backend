@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200">
+  <title>maths</title>
+  <rect width="100" height="100" rx="20" fill="#efedff"/>
+  <g fill="none" stroke="#5145bc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 30h24M30 18v24M58 30h24M20 60l20 20m0-20L20 80M58 64h24M58 76h24"/>
+  </g>
+</svg>
