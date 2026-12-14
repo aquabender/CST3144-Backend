@@ -121,6 +121,34 @@ async function startServer() {
         }
     });
 
+    app.get("/enrolment/:lessonid", async (req, res) => {
+        const lessonId = Number(req.params.lessonid);
+        if (!/^[0-9]+$/.test(req.params.lessonid) || !Number.isSafeInteger(lessonId) || lessonId < 1) {
+            return res.status(400).json({ error: "Enter a positive numeric lesson ID." });
+        }
+
+        try {
+            const lesson = await db.collection("lesson").findOne({ id: lessonId });
+            if (!lesson) {
+                return res.status(404).json({ error: "Lesson not found." });
+            }
+
+            const orders = await db.collection("order").find({ lessonIDs: lessonId })
+                .project({ lessonIDs: 1, spaces: 1 }).toArray();
+
+            let enrolment = 0;
+            for (const order of orders) {
+                // Each space count has the same position as its lesson ID.
+                const index = order.lessonIDs.indexOf(lessonId);
+                enrolment += order.spaces[index];
+            }
+            res.json(enrolment);
+        } catch (error) {
+            console.error("Failed to calculate enrolment:", error.name);
+            res.status(500).json({ error: "Could not calculate enrolment." });
+        }
+    });
+
     app.post("/orders", async (req, res) => {
         const { name, phone, lessonIDs, spaces } = req.body || {};
 
