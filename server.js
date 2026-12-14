@@ -67,6 +67,38 @@ async function startServer() {
         }
     });
 
+    app.get("/teachers", async (req, res) => {
+        try {
+            const teachers = await db.collection("teacher").find({}).toArray();
+            res.json(teachers);
+        } catch (error) {
+            console.error("Failed to retrieve teachers:", error.name);
+            res.status(500).json({ error: "Could not retrieve teachers." });
+        }
+    });
+
+    app.get("/teachers/:_id/lessons", async (req, res) => {
+        if (!ObjectId.isValid(req.params._id)) {
+            return res.status(400).json({ error: "Invalid teacher ID." });
+        }
+
+        try {
+            const query = { _id: new ObjectId(req.params._id) };
+            const teacher = await db.collection("teacher").findOne(query);
+            if (!teacher) {
+                return res.status(404).json({ error: "Teacher not found." });
+            }
+
+            const lessons = await db.collection("lesson").find({
+                id: { $in: teacher.lessonIDs }
+            }).toArray();
+            res.json(lessons);
+        } catch (error) {
+            console.error("Failed to retrieve teacher lessons:", error.name);
+            res.status(500).json({ error: "Could not retrieve teacher lessons." });
+        }
+    });
+
     app.get("/search", async (req, res) => {
         const { q = "" } = req.query;
         if (typeof q !== "string") {
