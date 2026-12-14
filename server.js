@@ -67,6 +67,28 @@ async function startServer() {
         }
     });
 
+    app.get("/search", async (req, res) => {
+        const { q = "" } = req.query;
+        if (typeof q !== "string") {
+            return res.status(400).json({ error: "Provide a single search term." });
+        }
+
+        const query = q.trim().toLowerCase();
+        try {
+            const lessons = await db.collection("lesson").find({}).toArray();
+            const results = lessons.filter(lesson => {
+                return lesson.topic.toLowerCase().includes(query) ||
+                    lesson.location.toLowerCase().includes(query) ||
+                    String(lesson.price).includes(query) ||
+                    String(lesson.space).includes(query);
+            });
+            res.json(results);
+        } catch (error) {
+            console.error("Failed to search lessons:", error.name);
+            res.status(500).json({ error: "Could not search lessons." });
+        }
+    });
+
     app.post("/orders", async (req, res) => {
         const { name, phone, lessonIDs, spaces } = req.body || {};
 
